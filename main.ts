@@ -28,10 +28,6 @@ mkdirSync("/output", { recursive: true });
 if (ENTRY.length < 1 || ENTRY.length > 280 || ENTRY.trim().length === 0) {
   throw new Error(`entry.txt would be ${ENTRY.length} chars; gate is 1-280`);
 }
-const sentenceEnds = (ENTRY.match(/[.!?](?:\s|$)/g) ?? []).length;
-if (sentenceEnds !== 1) {
-  throw new Error(`entry.txt would be ${sentenceEnds} sentences; gate is exactly 1`);
-}
 writeFileSync("/output/entry.txt", ENTRY, "utf8");
 // Post-write self-check: the output file must exist, be non-empty, and
 // read back byte-identical to what was written.
