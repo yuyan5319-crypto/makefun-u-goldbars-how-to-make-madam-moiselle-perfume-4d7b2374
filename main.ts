@@ -11,7 +11,7 @@
 // The commercial formula is proprietary; this is an original recreation
 // from the published notes only.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const ENTRY =
   "Madam Moiselle: 30ml perfumer's alcohol, mix 5 bergamot, 3 orange, " +
@@ -21,8 +21,28 @@ const ENTRY =
 
 mkdirSync("/output", { recursive: true });
 // Fail loudly instead of submitting an invalid entry if the text ever
-// drifts outside the gate (1-280 UTF-8 characters, not only whitespace).
+// drifts outside the gate (1-280 UTF-8 characters, not only whitespace),
+// or stops being exactly one sentence (a period counts only when followed
+// by whitespace or the end of the string, so decimals and abbreviations
+// cannot fake a sentence boundary).
 if (ENTRY.length < 1 || ENTRY.length > 280 || ENTRY.trim().length === 0) {
   throw new Error(`entry.txt would be ${ENTRY.length} chars; gate is 1-280`);
 }
+const sentenceEnds = (ENTRY.match(/[.!?](?:\s|$)/g) ?? []).length;
+if (sentenceEnds !== 1) {
+  throw new Error(`entry.txt would be ${sentenceEnds} sentences; gate is exactly 1`);
+}
 writeFileSync("/output/entry.txt", ENTRY, "utf8");
+// Post-write self-check: the output file must exist, be non-empty, and
+// read back byte-identical to what was written.
+if (!existsSync("/output/entry.txt")) {
+  throw new Error("/output/entry.txt was not created");
+}
+const written = readFileSync("/output/entry.txt", "utf8");
+if (written !== ENTRY) {
+  throw new Error("/output/entry.txt does not match the entry text");
+}
+console.error(
+  `/output/entry.txt written: ${written.length} chars, ` +
+    `${statSync("/output/entry.txt").size} bytes`,
+);
